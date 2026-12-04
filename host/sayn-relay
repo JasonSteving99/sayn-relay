@@ -1,0 +1,65 @@
+#!/bin/bash
+# sayn-relay: speak messages that Claude Code (running inside Docker Sandboxes)
+# drops into <workspace>/.sayn-queue/*.txt.
+#
+# Workspaces are discovered from `sbx ls --format json` (running sandboxes only).
+# Each workspace is mounted at the same path inside the sandbox as on the Mac,
+# so the in-sandbox hook and this daemon agree on the queue path without config.
+
+set -u
+
+QUEUE_DIR_NAME=".sayn-queue"
+POLL_SECS="${SAYN_RELAY_POLL_SECS:-1}"
+REFRESH_SECS="${SAYN_RELAY_REFRESH_SECS:-10}"
+SAYN="${SAYN_BIN:-$(command -v sayn || echo "$HOME/.cargo/bin/sayn")}"
+SBX="${SBX_BIN:-$(command -v sbx || echo /opt/homebrew/bin/sbx)}"
+# Extra directories to watch even without a running sandbox (colon-separated).
+EXTRA_DIRS="${SAYN_RELAY_EXTRA_DIRS:-}"
+
+log() { printf '%s sayn-relay: %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
+
+workspaces=()
+refresh_workspaces() {
+  local out
+  if out=$("$SBX" ls --format json 2>/dev/null); then
+    workspaces=()
+    while IFS= read -r ws; do
+      [ -n "$ws" ] && workspaces+=("$ws")
+    done < <(printf '%s' "$out" | /usr/bin/jq -r '.[] | select(.status == "running") | .workspaces[]?' 2>/dev/null)
+  else
+    log "warning: 'sbx ls' failed; keeping previous workspace list"
+  fi
+  if [ -n "$EXTRA_DIRS" ]; then
+    local IFS=':'
+    for d in $EXTRA_DIRS; do workspaces+=("$d"); done
+  fi
+}
+
+speak_queue() {
+  local q="$1/$QUEUE_DIR_NAME" f text
+  [ -d "$q" ] || return 0
+  # Oldest first: file names start with a sortable timestamp.
+  for f in $(ls "$q" 2>/dev/null | grep '\.txt$' | sort); do
+    f="$q/$f"
+    [ -f "$f" ] || continue
+    text=$(head -c 2000 "$f")
+    rm -f "$f"
+    [ -n "$text" ] || continue
+    log "speaking: $text"
+    "$SAYN" --no-progress -t "$text" >/dev/null 2>&1 || log "warning: sayn failed"
+  done
+}
+
+log "starting (sayn=$SAYN, sbx=$SBX)"
+last_refresh=0
+while true; do
+  now=$(date +%s)
+  if (( now - last_refresh >= REFRESH_SECS )); then
+    refresh_workspaces
+    last_refresh=$now
+  fi
+  for ws in "${workspaces[@]+"${workspaces[@]}"}"; do
+    speak_queue "$ws"
+  done
+  sleep "$POLL_SECS"
+done

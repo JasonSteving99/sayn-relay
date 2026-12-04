@@ -1,0 +1,8 @@
+{
+  "name": "sayn-notify",
+  "version": "0.1.0",
+  "description": "Speak out loud when Claude finishes or needs you, even from inside a Docker Sandbox (via the sayn-relay host daemon).",
+  "author": { "name": "JasonSteving99" },
+  "repository": "https://github.com/JasonSteving99/sayn-relay",
+  "license": "MIT"
+}

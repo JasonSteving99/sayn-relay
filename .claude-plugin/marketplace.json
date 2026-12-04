@@ -1,0 +1,11 @@
+{
+  "name": "sayn-relay",
+  "owner": { "name": "JasonSteving99" },
+  "plugins": [
+    {
+      "name": "sayn-notify",
+      "source": "./",
+      "description": "Speak out loud when Claude finishes or needs you, even from inside a Docker Sandbox."
+    }
+  ]
+}

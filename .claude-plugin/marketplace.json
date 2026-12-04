@@ -1,6 +1,9 @@
 {
   "name": "sayn-relay",
-  "owner": { "name": "JasonSteving99" },
+  "owner": {
+    "name": "JasonSteving99"
+  },
+  "description": "Speak Claude Code events out loud, including from inside Docker Sandboxes.",
   "plugins": [
     {
       "name": "sayn-notify",

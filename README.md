@@ -46,15 +46,19 @@ Logs: `~/Library/Logs/sayn-relay.log`. Remove with `host/uninstall.sh`.
 
 ## Using it
 
-Ask for it in plain words, any time in a session:
+Invoke the skill with what you want, any time in a session:
 
-* "Run the full test suite and ping me when it's done."
-* "Get my attention out loud if you need a decision from me."
-* "Refactor the exporter; say something when it's ready for review."
+```
+/sayn-notify:get-attention run the full test suite and ping me when it's done
+/sayn-notify:get-attention get my attention if you need a decision from me; use Onyx
+```
 
-Claude loads the `get-attention` skill and, at that moment, runs its bundled `say.sh` with a
-short spoken-style message. Nothing is spoken unless you asked. You can also invoke it
-explicitly with `/sayn-notify:get-attention`.
+Claude does the work and, when your condition is met, runs the skill's bundled `say.sh`
+with a short spoken-style message. It keeps honouring the request for the rest of the
+session.
+
+The skill is user-invoked only (`disable-model-invocation: true`): it isn't listed to
+Claude and costs no context until you type the command.
 
 `say.sh` finds the workspace root even when Claude is in a subfolder (from the sandbox's
 host-shared mount, else the git root).

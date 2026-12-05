@@ -1,9 +1,17 @@
 ---
 name: get-attention
-description: Speak a short message out loud on the user's computer to get their attention (text-to-speech via sayn; works from inside Docker Sandboxes). Use when the user asks to be pinged, alerted, notified, called, or told out loud, e.g. "ping me when the tests pass", "let me know when you're done", "say something if you need me", "get my attention when the build finishes", "shout if it breaks". Keep using it for the rest of the session whenever the condition the user set is met.
+description: Get the user's attention out loud (sayn text-to-speech, works from Docker Sandboxes) when a condition they set is met.
+argument-hint: "[when to ping, e.g. ping me when the tests pass; use George]"
+disable-model-invocation: true
 ---
 
 # Get the user's attention out loud
+
+The user invoked this to ask for spoken pings. Their request: **$ARGUMENTS**
+
+If that is empty, ask what they want to be pinged about. Otherwise do any work it describes,
+then speak at the moment their condition is met. Keep honouring it for the rest of the
+session.
 
 Run the bundled script with one short, spoken-style message:
 

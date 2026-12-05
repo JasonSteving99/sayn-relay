@@ -26,16 +26,17 @@ at most say you pinged them. Don't explain queues, daemons or the host.
 
 ## Voice
 
-The voice tells the user which session is talking, so keep one voice per session:
+Keep one voice per session:
 
+- **Default** → pass no `--voice`. The user's own default voice and speed on their Mac are used
+  (Bella at 1.2 unless they changed it).
 - **User named a voice** ("use Onyx", "talk to me as George") → pass it on every ping this
   session: `sh ".../say.sh" --voice am_onyx "…"`. Map names to ids: Heart `af_heart`, Bella
   `af_bella`, Nicole `af_nicole`, Sky `af_sky`, Michael `am_michael`, Onyx `am_onyx`, Puck
   `am_puck`, Emma `bf_emma`, Lily `bf_lily`, George `bm_george`, Daniel `bm_daniel`,
   Fable `bm_fable` (prefix: a = American, b = British; f = female, m = male).
-- **Otherwise** → pass no `--voice`. The script then uses `auto`: a fixed voice for this
-  workspace, so different sandboxes already sound different. `--voice default` uses the
-  host's own configured voice.
+- **User wants sessions to sound different but named no voice** → `--voice auto`: a fixed
+  voice per workspace.
 
 ## When to speak
 

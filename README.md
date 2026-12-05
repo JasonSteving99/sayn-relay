@@ -28,12 +28,20 @@ It uses [`sayn`](https://crates.io/crates/sayn) (local Kokoro TTS) on the Mac.
 ### 1. On the Mac (once)
 
 ```sh
-cargo install sayn                 # TTS; configure voice/speed in ~/.config/sayn/config.toml
-git clone https://github.com/JasonSteving99/sayn-relay
-sayn-relay/host/install.sh         # installs ~/.local/bin/sayn-relay + launchd agent
+curl -fsSL https://raw.githubusercontent.com/JasonSteving99/sayn-relay/main/host/install.sh | bash
 ```
 
-Logs: `~/Library/Logs/sayn-relay.log`. Remove with `host/uninstall.sh`.
+This installs [`sayn`](https://crates.io/crates/sayn) with `cargo` if it's missing, offers
+to pick your default voice and speed (with audio previews; otherwise **Bella at 1.2**), and
+installs the `sayn-relay` daemon as a launchd agent that starts at login. Re-run it any time
+to update. Needs [Docker Sandboxes](https://www.docker.com/products/docker-sandboxes) (`sbx`)
+and [Rust](https://rustup.rs) (for `cargo`).
+
+* Always run the voice picker: `… | bash -s -- --setup`. Never ask: `… | bash -s -- --defaults`.
+* An existing `~/.config/sayn/config.toml` is never overwritten unless you go through the
+  picker, which only changes its `voice` and `speed` lines.
+* From a clone, the same thing is `host/install.sh`; `host/setup.sh` re-runs just the picker.
+* Logs: `~/Library/Logs/sayn-relay.log`. Remove with `host/uninstall.sh`.
 
 ### 2. In each sandbox's Claude Code session (once per sandbox)
 
@@ -67,13 +75,13 @@ host-shared mount, else the git root).
 
 Each message can carry its own voice, so you know which session is talking:
 
-* **Default (`auto`)**: each workspace always gets the same voice from a pool of 8 English
-  voices (`af_heart af_bella af_nicole am_michael am_onyx bf_emma bm_george bm_daniel`),
-  so different sandboxes sound different with no setup.
-* **Ask for one**: "use Onyx for this session" and Claude passes `--voice am_onyx` on every
-  ping. Any voice from `sayn --list-voices` works.
-* **Pin per sandbox**: set `SAYN_VOICE=am_onyx` in its environment, or `SAYN_VOICE=default`
-  for your Mac's configured voice.
+* **Default**: your Mac's default voice and speed (Bella at 1.2 unless you picked otherwise
+  during setup).
+* **Ask for one**: `/sayn-notify:get-attention … use Onyx` and Claude passes
+  `--voice am_onyx` on every ping that session. Any voice from `sayn --list-voices` works.
+* **Different voice per sandbox, automatically**: set `SAYN_VOICE=auto` in a sandbox's
+  environment (or ask for it): each workspace always gets the same voice from a pool of 8
+  English voices. Or pin one with `SAYN_VOICE=am_onyx`.
 
 Queue format: a message file is plain text, optionally starting with a `#voice=<name>` line.
 An unknown voice falls back to your default voice.

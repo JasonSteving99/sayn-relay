@@ -6,19 +6,20 @@
 #
 # Usage: say.sh [--voice NAME] "message"   (or the message on stdin)
 #   --voice / -v NAME   a sayn voice (e.g. am_onyx; `sayn --list-voices` on the Mac), or
-#                       auto     (default) a fixed voice per workspace, so sessions in
-#                                different sandboxes sound different
-#                       default  the host's configured voice (~/.config/sayn/config.toml)
+#                       default  (default) the host's configured voice and speed
+#                                (~/.config/sayn/config.toml; Bella at 1.2 out of the box)
+#                       auto     a fixed voice per workspace, so different sandboxes sound
+#                                different
 #   SAYN_VOICE          same values; the flag wins
 # Prints where the message went. Exits non-zero only if it could not be delivered.
 
 # Voices `auto` picks from (all English). The order is part of the workspace → voice mapping.
 AUTO_VOICES="af_heart af_bella af_nicole am_michael am_onyx bf_emma bm_george bm_daniel"
 
-voice="${SAYN_VOICE:-auto}"
+voice="${SAYN_VOICE:-default}"
 while [ $# -gt 0 ]; do
   case "$1" in
-    (-v|--voice) voice="${2:-auto}"; shift 2 ;;
+    (-v|--voice) voice="${2:-default}"; shift 2 ;;
     (--voice=*)  voice="${1#--voice=}"; shift ;;
     (--) shift; break ;;
     (*) break ;;

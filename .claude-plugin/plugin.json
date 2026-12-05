@@ -1,6 +1,6 @@
 {
   "name": "sayn-notify",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Lets Claude get your attention out loud (sayn text-to-speech) when you ask it to, even from inside a Docker Sandbox via the sayn-relay host daemon.",
   "author": {
     "name": "JasonSteving99"

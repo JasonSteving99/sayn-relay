@@ -1,7 +1,7 @@
 # sayn-relay
 
 Tell Claude Code "ping me when the tests pass" and hear it out loud
-("Video Gen Editor: Tests pass, ready for review."), even when Claude runs inside a
+("Tests pass, ready for review."), in a voice that tells you which session is talking,, even when Claude runs inside a
 [Docker Sandbox](https://www.docker.com/products/docker-sandboxes) that has no speakers.
 
 It uses [`sayn`](https://crates.io/crates/sayn) (local Kokoro TTS) on the Mac.
@@ -56,9 +56,23 @@ Claude loads the `get-attention` skill and, at that moment, runs its bundled `sa
 short spoken-style message. Nothing is spoken unless you asked. You can also invoke it
 explicitly with `/sayn-notify:get-attention`.
 
-`say.sh` prefixes the workspace folder name (`-`/`_` read as spaces) so you can tell
-sandboxes apart. It finds the workspace root even when Claude is in a subfolder (from the
-sandbox's host-shared mount, else the git root).
+`say.sh` finds the workspace root even when Claude is in a subfolder (from the sandbox's
+host-shared mount, else the git root).
+
+## Voices: tell sessions apart by ear
+
+Each message can carry its own voice, so you know which session is talking:
+
+* **Default (`auto`)**: each workspace always gets the same voice from a pool of 8 English
+  voices (`af_heart af_bella af_nicole am_michael am_onyx bf_emma bm_george bm_daniel`),
+  so different sandboxes sound different with no setup.
+* **Ask for one**: "use Onyx for this session" and Claude passes `--voice am_onyx` on every
+  ping. Any voice from `sayn --list-voices` works.
+* **Pin per sandbox**: set `SAYN_VOICE=am_onyx` in its environment, or `SAYN_VOICE=default`
+  for your Mac's configured voice.
+
+Queue format: a message file is plain text, optionally starting with a `#voice=<name>` line.
+An unknown voice falls back to your default voice.
 
 ## Optional: automatic announcements
 

@@ -44,8 +44,21 @@ speak_queue() {
     [ -f "$f" ] || continue
     text=$(head -c 2000 "$f")
     rm -f "$f"
+    # Optional first line "#voice=<name>" picks the voice for this message.
+    voice=""
+    first="${text%%$'\n'*}"
+    if [[ "$first" =~ ^#voice=([a-z]{2}_[a-z]+)$ ]]; then
+      voice="${BASH_REMATCH[1]}"
+      text="${text#*$'\n'}"
+    elif [[ "$first" == "#voice="* ]]; then
+      text="${text#*$'\n'}"   # malformed voice line: drop it, use the default voice
+    fi
     [ -n "$text" ] || continue
-    log "speaking: $text"
+    log "speaking${voice:+ ($voice)}: $text"
+    if [ -n "$voice" ]; then
+      "$SAYN" --no-progress -v "$voice" -t "$text" >/dev/null 2>&1 && continue
+      log "warning: voice '$voice' failed; using the default voice"
+    fi
     "$SAYN" --no-progress -t "$text" >/dev/null 2>&1 || log "warning: sayn failed"
   done
 }

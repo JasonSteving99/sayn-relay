@@ -4,9 +4,26 @@
 #   - Otherwise (e.g. inside a Docker Sandbox) queue it in <workspace>/.sayn-queue/
 #     for the host's sayn-relay daemon, which speaks it within a second or two.
 #
-# Usage: say.sh "message"          (or the message on stdin)
-#        SAYN_NO_PREFIX=1 say.sh … (don't prefix the project name)
+# Usage: say.sh [--voice NAME] "message"   (or the message on stdin)
+#   --voice / -v NAME   a sayn voice (e.g. am_onyx; `sayn --list-voices` on the Mac), or
+#                       auto     (default) a fixed voice per workspace, so sessions in
+#                                different sandboxes sound different
+#                       default  the host's configured voice (~/.config/sayn/config.toml)
+#   SAYN_VOICE          same values; the flag wins
 # Prints where the message went. Exits non-zero only if it could not be delivered.
+
+# Voices `auto` picks from (all English). The order is part of the workspace → voice mapping.
+AUTO_VOICES="af_heart af_bella af_nicole am_michael am_onyx bf_emma bm_george bm_daniel"
+
+voice="${SAYN_VOICE:-auto}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    (-v|--voice) voice="${2:-auto}"; shift 2 ;;
+    (--voice=*)  voice="${1#--voice=}"; shift ;;
+    (--) shift; break ;;
+    (*) break ;;
+  esac
+done
 
 text="$*"
 [ -n "$text" ] || text=$(cat 2>/dev/null)
@@ -30,12 +47,24 @@ workspace_root() {
 }
 
 root=$(workspace_root)
-if [ -z "${SAYN_NO_PREFIX:-}" ]; then
-  project=$(basename "$root" | tr '_-' '  ')
-  text="$project: $text"
+
+case "$voice" in
+  (auto)
+    n=$(printf '%s' "$root" | cksum | cut -d' ' -f1)
+    set -- $AUTO_VOICES
+    shift $(( n % $# ))
+    voice="$1" ;;
+  (default|"") voice="" ;;
+esac
+if [ -n "$voice" ] && ! printf '%s' "$voice" | grep -Eq '^[a-z]{2}_[a-z]+$'; then
+  echo "say.sh: '$voice' is not a voice name (like af_bella); using the default voice" >&2
+  voice=""
 fi
 
 if command -v sayn >/dev/null 2>&1; then
+  if [ -n "$voice" ] && sayn --no-progress -v "$voice" -t "$text" >/dev/null 2>&1; then
+    echo "spoke ($voice): $text"; exit 0
+  fi
   sayn --no-progress -t "$text" >/dev/null 2>&1 && { echo "spoke: $text"; exit 0; }
   echo "say.sh: sayn failed" >&2; exit 1
 fi
@@ -50,6 +79,7 @@ if [ "$pending" -ge 20 ]; then
   exit 1
 fi
 name="$(date +%s)-$$-$(od -An -N2 -tu2 /dev/urandom 2>/dev/null | tr -d ' ')"
-printf '%s' "$text" > "$queue/.$name.tmp" && mv "$queue/.$name.tmp" "$queue/$name.txt" ||
+{ [ -n "$voice" ] && printf '#voice=%s\n' "$voice"; printf '%s' "$text"; } > "$queue/.$name.tmp" &&
+  mv "$queue/.$name.tmp" "$queue/$name.txt" ||
   { echo "say.sh: could not write to $queue" >&2; exit 1; }
-echo "queued for the host to speak: $text"
+echo "queued for the host to speak${voice:+ ($voice)}: $text"

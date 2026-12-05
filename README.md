@@ -31,13 +31,19 @@ It uses [`sayn`](https://crates.io/crates/sayn) (local Kokoro TTS) on the Mac.
 curl -fsSL https://raw.githubusercontent.com/JasonSteving99/sayn-relay/main/host/install.sh | bash
 ```
 
-This installs [`sayn`](https://crates.io/crates/sayn) with `cargo` if it's missing, offers
-to pick your default voice and speed (with audio previews; otherwise **Bella at 1.2**), and
-installs the `sayn-relay` daemon as a launchd agent that starts at login. Re-run it any time
-to update. Needs [Docker Sandboxes](https://www.docker.com/products/docker-sandboxes) (`sbx`)
-and [Rust](https://rustup.rs) (for `cargo`).
+The installer is interactive: it explains each step and changes nothing unless you say yes.
 
-* Always run the voice picker: `… | bash -s -- --setup`. Never ask: `… | bash -s -- --defaults`.
+1. **sayn**: if it's missing, offers to run `cargo install sayn`.
+2. **Default voice and speed**: offers a picker with audio previews; otherwise **Bella at 1.2**.
+3. **Background service**: explains what it will create (`~/.local/bin/sayn-relay` and a
+   per-user launchd agent in `~/Library/LaunchAgents`) and asks before running `launchctl`.
+   Say no and it tells you how to run the relay by hand instead.
+
+Re-run it any time to update. Needs [Docker Sandboxes](https://www.docker.com/products/docker-sandboxes)
+(`sbx`) and [Rust](https://rustup.rs) (for `cargo`).
+
+* Always run the voice picker: `… | bash -s -- --setup`. Skip it: `… | bash -s -- --defaults`.
+* No terminal (scripts, CI): it refuses to change anything unless you pass `--yes`.
 * An existing `~/.config/sayn/config.toml` is never overwritten unless you go through the
   picker, which only changes its `voice` and `speed` lines.
 * From a clone, the same thing is `host/install.sh`; `host/setup.sh` re-runs just the picker.

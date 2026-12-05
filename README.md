@@ -1,8 +1,8 @@
 # sayn-relay
 
-Hear Claude Code out loud ("Video Gen Editor: Claude finished.") when it finishes or needs
-you, even when Claude runs inside a [Docker Sandbox](https://www.docker.com/products/docker-sandboxes)
-that has no speakers.
+Tell Claude Code "ping me when the tests pass" and hear it out loud
+("Video Gen Editor: Tests pass, ready for review."), even when Claude runs inside a
+[Docker Sandbox](https://www.docker.com/products/docker-sandboxes) that has no speakers.
 
 It uses [`sayn`](https://crates.io/crates/sayn) (local Kokoro TTS) on the Mac.
 
@@ -11,15 +11,15 @@ It uses [`sayn`](https://crates.io/crates/sayn) (local Kokoro TTS) on the Mac.
 ```
  sandbox (Claude Code + sayn-notify plugin)           Mac
  ──────────────────────────────────────────           ───────────────────────────────
- Stop / Notification hook                             sayn-relay (launchd agent)
-   └─ writes $CLAUDE_PROJECT_DIR/.sayn-queue/N.txt      ├─ sbx ls --format json → running workspaces
+ get-attention skill → say.sh "msg"                  sayn-relay (launchd agent)
+   └─ writes <workspace>/.sayn-queue/N.txt              ├─ sbx ls --format json → running workspaces
                        │  (workspace is bind-mounted    ├─ polls <workspace>/.sayn-queue/ every 1s
                        └── at the same path on both) ──►└─ sayn -t "<message>"; rm file
 ```
 
 * No network, no audio passthrough, no per-project setup on the Mac: running sandboxes and
   their workspace paths come from `sbx ls`.
-* If `sayn` is installed where Claude runs (Claude directly on the Mac), the hook just speaks
+* If `sayn` is installed where Claude runs (Claude directly on the Mac), `say.sh` just speaks
   directly instead of queueing.
 * `.sayn-queue/` contains its own `.gitignore`, so it never shows up in git.
 
@@ -44,31 +44,39 @@ Logs: `~/Library/Logs/sayn-relay.log`. Remove with `host/uninstall.sh`.
 (or the classic two steps: `/plugin marketplace add JasonSteving99/sayn-relay` then
 `/plugin install sayn-notify@sayn-relay`). Run `/reload-plugins` if prompted.
 
-## What gets announced
+## Using it
+
+Ask for it in plain words, any time in a session:
+
+* "Run the full test suite and ping me when it's done."
+* "Get my attention out loud if you need a decision from me."
+* "Refactor the exporter; say something when it's ready for review."
+
+Claude loads the `get-attention` skill and, at that moment, runs its bundled `say.sh` with a
+short spoken-style message. Nothing is spoken unless you asked. You can also invoke it
+explicitly with `/sayn-notify:get-attention`.
+
+`say.sh` prefixes the workspace folder name (`-`/`_` read as spaces) so you can tell
+sandboxes apart. It finds the workspace root even when Claude is in a subfolder (from the
+sandbox's host-shared mount, else the git root).
+
+## Optional: automatic announcements
+
+Off by default. Set `SAYN_NOTIFY_AUTO=1` (in the sandbox's environment, or under `env` in
+Claude Code settings) to also speak on every turn end and permission prompt:
 
 | Event | Spoken |
 |---|---|
-| `Stop` (Claude finished its turn) | "&lt;project&gt;: &lt;one-sentence summary of Claude's final reply&gt;" |
-| `Notification` (`permission_prompt`, `elicitation_dialog`, `agent_needs_input`) | "&lt;project&gt;: &lt;Claude's notification text&gt;", e.g. "Claude needs your permission to use Bash" |
+| `Stop` | a one-sentence summary of Claude's final reply |
+| `Notification` (`permission_prompt`, `elicitation_dialog`, `agent_needs_input`) | Claude's notification text, e.g. "Claude needs your permission to use Bash" |
 
-`<project>` is the workspace folder name with `-`/`_` read as spaces.
+Stop summaries, via `SAYN_NOTIFY_SUMMARY`:
 
-### Stop summaries
-
-The `Stop` hook gets Claude's final reply (`last_assistant_message`) and summarises it in
-the background, so it never slows Claude down. Choose how with `SAYN_NOTIFY_SUMMARY`
-(set it in the sandbox's environment, or under `env` in Claude Code settings):
-
-| `SAYN_NOTIFY_SUMMARY` | Behaviour |
+| Value | Behaviour |
 |---|---|
-| `llm` (default) | A quick headless `claude -p --model haiku` call writes a ≤15-word spoken summary. Hooks are disabled for that call, so it cannot loop. Falls back to `text` if it fails or takes over 45s. Model: `SAYN_NOTIFY_MODEL`. |
+| `llm` (default) | A background `claude -p --model haiku` call (hooks disabled for it, so it cannot loop) writes a ≤15-word summary; falls back to `text`. Model: `SAYN_NOTIFY_MODEL`. |
 | `text` | No LLM: the reply's `result:` line, else its closing question, else its first real sentence. |
-| `off` | "&lt;project&gt;: Claude finished." |
-
-Example, for a reply that ends by asking you to choose between fixes:
-
-* `llm`: "Nothing's changed yet: add the worker generation counter only, or fix all three?"
-* `text`: "Do you want me to add a generation counter to the worker, or fix all three?"
+| `off` | "Claude finished." |
 
 ## Updating
 

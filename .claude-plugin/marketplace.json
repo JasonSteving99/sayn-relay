@@ -8,7 +8,7 @@
     {
       "name": "sayn-notify",
       "source": "./",
-      "description": "Speak out loud when Claude finishes or needs you, even from inside a Docker Sandbox."
+      "description": "Lets Claude get your attention out loud when you ask it to, even from inside a Docker Sandbox."
     }
   ]
 }

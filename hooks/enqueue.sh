@@ -1,51 +1,32 @@
 #!/bin/sh
-# Claude Code hook: announce an event out loud.
-#   - If `sayn` is installed here (e.g. Claude running directly on the Mac), speak now.
-#   - Otherwise (e.g. inside a Docker Sandbox) drop the message into
-#     $CLAUDE_PROJECT_DIR/.sayn-queue/ for the host's sayn-relay daemon to speak.
+# OPTIONAL automatic announcements. Off unless SAYN_NOTIFY_AUTO=1 is set in the environment
+# (e.g. under "env" in Claude Code settings). The main feature is the get-attention skill,
+# which Claude uses only when you ask it to.
 #
 # Usage: enqueue.sh stop|notify   (hook JSON arrives on stdin)
 #
 # Stop events are summarised from `last_assistant_message`:
 #   SAYN_NOTIFY_SUMMARY=llm   (default) one-sentence summary by a quick headless Claude
 #                             call (SAYN_NOTIFY_MODEL, default haiku), falling back to text
-#   SAYN_NOTIFY_SUMMARY=text  no LLM: the reply's "result:" line, else its first sentence
-#   SAYN_NOTIFY_SUMMARY=off   just "<project>: Claude finished."
+#   SAYN_NOTIFY_SUMMARY=text  no LLM: the reply's "result:" line, else its closing question,
+#                             else its first real sentence
+#   SAYN_NOTIFY_SUMMARY=off   just "Claude finished."
 #
 # Never fails or blocks the hook: slow work runs detached, every error path exits 0.
 
+[ "${SAYN_NOTIFY_AUTO:-0}" = 1 ] || exit 0
 # The summariser runs `claude -p`; never let its own hooks re-enter this script.
 [ -n "${SAYN_NOTIFY_INNER:-}" ] && exit 0
 
 kind="${1:-stop}"
 input=$(cat 2>/dev/null || true)
-
-project_dir="${CLAUDE_PROJECT_DIR:-$PWD}"
-project=$(basename "$project_dir" | tr '_-' '  ')
+SAY="${CLAUDE_PLUGIN_ROOT:-$(dirname "$0")/..}/skills/get-attention/say.sh"
 mode="${SAYN_NOTIFY_SUMMARY:-llm}"
 model="${SAYN_NOTIFY_MODEL:-haiku}"
 max_words=30
 
 json_field() { printf '%s' "$input" | jq -r "$1 // empty" 2>/dev/null; }
-
-# Speak or queue one message.
-emit() {
-  text="$1"
-  [ -n "$text" ] || return 0
-  if command -v sayn >/dev/null 2>&1; then
-    sayn --no-progress -t "$text" >/dev/null 2>&1
-    return 0
-  fi
-  queue="$project_dir/.sayn-queue"
-  mkdir -p "$queue" 2>/dev/null || return 0
-  # Keep the queue out of git without touching the repo's .gitignore.
-  [ -f "$queue/.gitignore" ] || printf '*\n' > "$queue/.gitignore" 2>/dev/null
-  # If nothing is draining the queue, don't let it grow without bound.
-  [ "$(ls "$queue" 2>/dev/null | grep -c '\.txt$')" -lt 20 ] || return 0
-  name="$(date +%s)-$$-$(od -An -N2 -tu2 /dev/urandom 2>/dev/null | tr -d ' ')"
-  printf '%s' "$text" > "$queue/.$name.tmp" 2>/dev/null &&
-    mv "$queue/.$name.tmp" "$queue/$name.txt" 2>/dev/null
-}
+emit() { [ -n "$1" ] && sh "$SAY" "$1" >/dev/null 2>&1; }
 
 # Strip markdown noise and cap the length so it reads well aloud.
 speakable() {
@@ -82,12 +63,12 @@ case "$kind" in
   notify)
     msg=$(json_field '.message')
     [ -n "$msg" ] || msg="Claude needs your input."
-    emit "$project: $(printf '%s' "$msg" | speakable)"
+    emit "$(printf '%s' "$msg" | speakable)"
     ;;
   stop)
     last=$(json_field '.last_assistant_message')
     if [ "$mode" = off ] || [ -z "$last" ]; then
-      emit "$project: Claude finished."
+      emit "Claude finished."
       exit 0
     fi
     # Summarise detached so the hook returns immediately.
@@ -95,10 +76,8 @@ case "$kind" in
       s=""
       [ "$mode" = llm ] && s=$(llm_summary "$last")
       [ -n "$s" ] || s=$(text_summary "$last")
-      [ -n "$s" ] || s="Claude finished."
-      emit "$project: $s"
+      emit "${s:-Claude finished.}"
     ) </dev/null >/dev/null 2>&1 &
     ;;
-  *) emit "$project: $kind" ;;
 esac
 exit 0

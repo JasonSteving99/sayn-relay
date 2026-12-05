@@ -34,7 +34,7 @@ curl -fsSL https://raw.githubusercontent.com/JasonSteving99/sayn-relay/main/host
 The installer is interactive: it explains each step and changes nothing unless you say yes.
 
 1. **sayn**: if it's missing, offers to run `cargo install sayn`.
-2. **Default voice and speed**: offers a picker with audio previews; otherwise **Bella at 1.2**.
+2. **Default voice and speed**: offers an arrow-key picker (↑/↓ plays each voice as you move, Enter chooses); otherwise **Bella at 1.2**.
 3. **Background service**: explains what it will create (`~/.local/bin/sayn-relay` and a
    per-user launchd agent in `~/Library/LaunchAgents`) and asks before running `launchctl`.
    Say no and it tells you how to run the relay by hand instead.

@@ -1,7 +1,7 @@
 # sayn-relay
 
 Tell Claude Code "ping me when the tests pass" and hear it out loud
-("Tests pass, ready for review."), in a voice that tells you which session is talking,, even when Claude runs inside a
+("Tests pass, ready for review."), in a voice that tells you which session is talking, even when Claude runs inside a
 [Docker Sandbox](https://www.docker.com/products/docker-sandboxes) that has no speakers.
 
 It uses [`sayn`](https://crates.io/crates/sayn) (local Kokoro TTS) on the Mac.
